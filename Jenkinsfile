@@ -21,8 +21,11 @@ sh 'docker build -t calc-api:${BUILD_NUMBER} .'
 }
 stage('Préproduction') {
 agent any
+environment {
+DB_PASSWORD = credentials('db-password')
+}
 steps {
-sh 'TAG=$BUILD_NUMBER PORT=8001 docker compose -p preprod up -d --no-build --wait'
+sh 'DB_PASSWORD=$DB_PASSWORD TAG=$BUILD_NUMBER PORT=8001 docker compose -p preprod up -d --no-build --wait'
 sh """docker compose -p preprod exec -T web python -c "import urllib.request as u; u.urlopen('http://localhost:8000/add/2/3')" """
 }
 }
@@ -35,8 +38,11 @@ input message: 'Déployer en production ?'
 }
 stage('Production') {
 agent any
+environment {
+DB_PASSWORD = credentials('db-password')
+}
 steps {
-sh 'TAG=$BUILD_NUMBER docker compose -p calc up -d --no-build --wait'
+sh 'DB_PASSWORD=$DB_PASSWORD TAG=$BUILD_NUMBER docker compose -p calc up -d --no-build --wait'
 sh 'docker compose -p calc ps'
 }
 }

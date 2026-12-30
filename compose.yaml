@@ -6,6 +6,7 @@ services:
       - "${PORT:-8000}:8000"
     environment:
       REDIS_HOST: redis
+      DB_PASSWORD: ${DB_PASSWORD:-}
     depends_on:
       redis:
         condition: service_healthy
@@ -17,11 +18,13 @@ services:
 
   redis:
     image: redis:7-alpine
-    command: redis-server --appendonly yes
+    command: redis-server --appendonly yes --requirepass ${DB_PASSWORD:-}
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD:-}
     volumes:
       - redis-data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "redis-cli -a \"$${DB_PASSWORD}\" ping"]
       interval: 5s
       timeout: 3s
       retries: 5
