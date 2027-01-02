@@ -1,0 +1,61 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  REDIS_HOST: redis
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: calc-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: calc-api
+  template:
+    metadata:
+      labels:
+        app: calc-api
+    spec:
+      containers:
+        - name: api
+          image: calc-api:1.0
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8000
+          env:
+            - name: REDIS_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: REDIS_HOST
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: DB_PASSWORD
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: calc-api
+spec:
+  selector:
+    app: calc-api
+  ports:
+    - port: 8000
+      targetPort: 8000
